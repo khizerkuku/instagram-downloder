@@ -289,6 +289,54 @@ async function handleResolve(request: Request, env: Env): Promise<Response> {
   );
 }
 
+async function fetchAllowedMedia(initialUrl: URL): Promise<Response | null> {
+  let currentUrl = initialUrl;
+
+  for (let redirectCount = 0; redirectCount <= 4; redirectCount += 1) {
+    const response = await fetch(currentUrl.toString(), {
+      method: "GET",
+      redirect: "manual",
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      },
+      signal: AbortSignal.timeout(25000),
+    });
+
+    if (![301, 302, 303, 307, 308].includes(response.status)) {
+      return response;
+    }
+
+    const location = response.headers.get("location");
+    if (!location || redirectCount === 4) {
+      await response.body?.cancel();
+      return null;
+    }
+
+    let nextUrl: URL;
+    try {
+      nextUrl = new URL(location, currentUrl);
+    } catch {
+      await response.body?.cancel();
+      return null;
+    }
+
+    const verifiedUrl =
+      isAllowedMediaCdnUrl(nextUrl.toString()) ??
+      isAllowedTikTokCdnUrl(nextUrl.toString()) ??
+      isAllowedFacebookCdnUrl(nextUrl.toString()) ??
+      isAllowedSnapchatCdnUrl(nextUrl.toString());
+    await response.body?.cancel();
+
+    if (!verifiedUrl) {
+      return null;
+    }
+    currentUrl = verifiedUrl;
+  }
+
+  return null;
+}
+
 async function handleDownload(request: Request): Promise<Response> {
   const reqUrl = new URL(request.url);
   const rawMediaUrl = reqUrl.searchParams.get("url") ?? "";
@@ -310,14 +358,30 @@ async function handleDownload(request: Request): Promise<Response> {
     );
   }
 
-  const upstream = await fetch(mediaUrl.toString(), {
-    method: "GET",
-    headers: {
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    },
-    signal: AbortSignal.timeout(25000),
-  });
+  let upstream: Response;
+  try {
+    const response = await fetchAllowedMedia(mediaUrl);
+    if (!response) {
+      return jsonResponse(
+        {
+          ok: false,
+          code: "UNSUPPORTED_MEDIA_REDIRECT",
+          message: "The media CDN redirected to an unsupported host. Please resolve the URL again.",
+        },
+        502
+      );
+    }
+    upstream = response;
+  } catch {
+    return jsonResponse(
+      {
+        ok: false,
+        code: "UPSTREAM_DOWNLOAD_FAILED",
+        message: "Could not reach the media CDN. Please resolve the URL again and retry.",
+      },
+      502
+    );
+  }
 
   if (!upstream.ok || !upstream.body) {
     return jsonResponse(

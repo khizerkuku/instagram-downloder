@@ -458,7 +458,11 @@ pasteBtn.addEventListener("click", async () => {
 });
 
 clearHistoryBtn.addEventListener("click", () => {
-  localStorage.removeItem(HISTORY_KEY);
+  try {
+    localStorage.removeItem(HISTORY_KEY);
+  } catch {
+    // Keep the page usable when browser storage is unavailable.
+  }
   renderHistory();
 });
 
