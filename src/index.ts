@@ -444,6 +444,12 @@ export default {
             env.FACEBOOK_RAPIDAPI_KEY ||
             env.SNAPCHAT_RAPIDAPI_KEY
         ),
+        platformApiConfigured: {
+          instagram: Boolean(env.RAPIDAPI_KEY),
+          tiktok: Boolean(env.TIKTOK_RAPIDAPI_KEY),
+          facebook: Boolean(env.FACEBOOK_RAPIDAPI_KEY),
+          snapchat: Boolean(env.SNAPCHAT_RAPIDAPI_KEY),
+        },
       });
     }
 
