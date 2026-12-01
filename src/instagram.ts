@@ -221,21 +221,71 @@ export async function resolveViaUpstreamApi(
     });
   };
 
-  if (Array.isArray(payload.medias)) {
-    payload.medias.forEach((entry, idx) => {
-      if (entry && typeof entry === "object") {
-        const record = entry as Record<string, unknown>;
-        const isVideo =
-          record.type === "video" ||
-          String(record.extension ?? "").toLowerCase() === "mp4";
+  const inferMediaType = (
+    mediaUrl: string,
+    declaredType: unknown
+  ): "video" | "image" => {
+    const type = String(declaredType ?? "").toLowerCase();
+    if (/(video|mp4|reel|movie)/.test(type)) {
+      return "video";
+    }
+    if (/(image|photo|jpe?g|png|webp|heic|avif)/.test(type)) {
+      return "image";
+    }
+    try {
+      const pathname = new URL(mediaUrl).pathname.toLowerCase();
+      if (/\.(jpe?g|png|webp|heic|avif)$/.test(pathname)) {
+        return "image";
+      }
+      if (/\.mp4$/.test(pathname)) {
+        return "video";
+      }
+    } catch {
+      // pushCandidate validates the URL before it is returned to the client.
+    }
+    return target.kind === "reel" || target.kind === "igtv" ? "video" : "image";
+  };
+
+  if (Array.isArray(payload.items)) {
+    payload.items.forEach((entry, idx) => {
+      if (typeof entry === "string") {
         pushCandidate(
-          record.url,
-          isVideo ? "video" : "image",
-          record.thumbnail ?? payload.thumbnail,
+          entry,
+          inferMediaType(entry, payload.type),
+          payload.thumbnail ?? payload.thumbnail_url,
+          idx
+        );
+      } else if (entry && typeof entry === "object") {
+        const record = entry as Record<string, unknown>;
+        const mediaUrl = record.download_url ?? record.url ?? record.media_url;
+        pushCandidate(
+          mediaUrl,
+          inferMediaType(String(mediaUrl ?? ""), record.type ?? record.extension),
+          record.thumbnail ?? payload.thumbnail ?? payload.thumbnail_url,
           idx
         );
       }
     });
+  } else if (Array.isArray(payload.medias)) {
+    payload.medias.forEach((entry, idx) => {
+      if (entry && typeof entry === "object") {
+        const record = entry as Record<string, unknown>;
+        const mediaUrl = record.download_url ?? record.url ?? record.media_url;
+        pushCandidate(
+          mediaUrl,
+          inferMediaType(String(mediaUrl ?? ""), record.type ?? record.extension),
+          record.thumbnail ?? payload.thumbnail ?? payload.thumbnail_url,
+          idx
+        );
+      }
+    });
+  } else if (typeof payload.download_url === "string") {
+    pushCandidate(
+      payload.download_url,
+      inferMediaType(payload.download_url, payload.type ?? payload.extension),
+      payload.thumbnail ?? payload.thumbnail_url,
+      0
+    );
   } else if (typeof payload.video_url === "string") {
     pushCandidate(payload.video_url, "video", payload.thumbnail_url, 0);
   } else if (typeof payload.display_url === "string") {
