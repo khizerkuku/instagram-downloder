@@ -163,43 +163,82 @@ export async function resolveFacebookViaUpstreamApi(
   if (!response.ok) return null;
 
   const payload = (await response.json()) as Record<string, unknown>;
+  if (payload.ok === false) return null;
+  const data =
+    payload.data && typeof payload.data === "object"
+      ? (payload.data as Record<string, unknown>)
+      : payload;
+  const thumbnail =
+    typeof data.thumbnail === "string"
+      ? data.thumbnail
+      : typeof data.thumbnail_url === "string"
+        ? data.thumbnail_url
+        : typeof data.cover === "string"
+          ? data.cover
+          : undefined;
   const items: MediaItem[] = [];
-  const thumb = typeof payload.thumbnail === "string" ? payload.thumbnail : undefined;
+  const seen = new Set<string>();
+  const addItem = (raw: unknown, declaredType: unknown, label: string) => {
+    if (typeof raw !== "string" || seen.has(raw) || !isAllowedFacebookCdnUrl(raw)) return;
+    seen.add(raw);
+    const type: "video" | "image" = /image|photo|jpg|png|webp/i.test(String(declaredType ?? ""))
+      ? "image"
+      : "video";
+    items.push({
+      id: `${target.videoId}-${items.length + 1}`,
+      type,
+      url: raw,
+      thumbnail,
+      label,
+    });
+  };
 
-  if (typeof payload.hd === "string" && isAllowedFacebookCdnUrl(payload.hd)) {
-    items.push({
-      id: `${target.videoId}-hd`,
-      type: "video",
-      url: payload.hd,
-      thumbnail: thumb,
-      label: "HD Video (MP4)",
+  if (Array.isArray(data.items)) {
+    data.items.forEach((entry, index) => {
+      if (typeof entry === "string") {
+        addItem(entry, data.type, `Facebook Media #${index + 1}`);
+      } else if (entry && typeof entry === "object") {
+        const record = entry as Record<string, unknown>;
+        addItem(
+          record.download_url ?? record.url ?? record.media_url,
+          record.type ?? record.extension,
+          typeof record.label === "string" ? record.label : `Facebook Media #${index + 1}`
+        );
+      }
     });
   }
-  if (
-    typeof payload.sd === "string" &&
-    payload.sd !== payload.hd &&
-    isAllowedFacebookCdnUrl(payload.sd)
-  ) {
-    items.push({
-      id: `${target.videoId}-sd`,
-      type: "video",
-      url: payload.sd,
-      thumbnail: thumb,
-      label: "SD Video (MP4)",
+
+  if (Array.isArray(data.medias)) {
+    data.medias.forEach((entry, index) => {
+      if (entry && typeof entry === "object") {
+        const record = entry as Record<string, unknown>;
+        addItem(
+          record.download_url ?? record.url ?? record.media_url,
+          record.type ?? record.extension,
+          typeof record.label === "string" ? record.label : `Facebook Media #${index + 1}`
+        );
+      }
     });
   }
+
+  addItem(data.hd, "video", "HD Video (MP4)");
+  addItem(data.sd, "video", "SD Video (MP4)");
+  addItem(data.download_url ?? data.video_url ?? data.url, data.type ?? "video", "Facebook Video (MP4)");
 
   if (items.length === 0) return null;
 
+  const title =
+    typeof data.title === "string" && data.title.trim()
+      ? data.title.trim()
+      : `Facebook ${target.kind === "fb-reel" ? "Reel" : "Video"} (${target.videoId})`;
   return {
     platform: "facebook",
     shortcode: target.videoId,
     canonicalUrl: target.canonicalUrl,
     kind: target.kind,
-    title:
-      typeof payload.title === "string" && payload.title.trim()
-        ? payload.title.trim()
-        : `Facebook ${target.kind === "fb-reel" ? "Reel" : "Video"} (${target.videoId})`,
+    title,
+    author: typeof data.author === "string" ? data.author : undefined,
+    caption: typeof data.caption === "string" ? data.caption : undefined,
     source: "upstream-api",
     items,
   };
