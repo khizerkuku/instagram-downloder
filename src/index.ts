@@ -25,6 +25,7 @@ import {
   isTikTokPageUrl,
   parseTikTokUrl,
   resolveTikTokPublicMetadata,
+  resolveTikTokViaTikWM,
   resolveTikTokViaUpstreamApi,
 } from "./tiktok";
 import type { ResolveResult } from "./types";
@@ -166,15 +167,16 @@ async function handleResolve(request: Request, env: Env): Promise<Response> {
     return resolveWithFallback(
       "TikTok",
       viewerMode,
-      key
-        ? () =>
-            resolveTikTokViaUpstreamApi(
-              parsed,
-              key,
-              env.TIKTOK_RAPIDAPI_HOST ?? DEFAULT_TT_RAPIDAPI_HOST,
-              env.TIKTOK_RAPIDAPI_ENDPOINT ?? DEFAULT_TT_RAPIDAPI_ENDPOINT
-            )
-        : null,
+      async () => {
+        const freeResult = await resolveTikTokViaTikWM(parsed);
+        if (freeResult || !key) return freeResult;
+        return resolveTikTokViaUpstreamApi(
+          parsed,
+          key,
+          env.TIKTOK_RAPIDAPI_HOST ?? DEFAULT_TT_RAPIDAPI_HOST,
+          env.TIKTOK_RAPIDAPI_ENDPOINT ?? DEFAULT_TT_RAPIDAPI_ENDPOINT
+        );
+      },
       () => resolveTikTokPublicMetadata(parsed)
     );
   }
