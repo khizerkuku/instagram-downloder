@@ -56,11 +56,25 @@ export function parseSnapchatUrl(rawInput: string): ParsedSnapchatUrl | null {
     };
   }
 
-  const spotlightMatch = parsed.pathname.match(/^\/spotlight\/([A-Za-z0-9_-]{5,60})\/?$/);
+  const spotlightMatch = parsed.pathname.match(/^\/spotlight\/([A-Za-z0-9_-]{5,120})\/?$/);
   if (spotlightMatch) {
     return {
       canonicalUrl: `https://www.snapchat.com/spotlight/${spotlightMatch[1]}`,
       snapId: spotlightMatch[1],
+      kind: "snap-spotlight",
+    };
+  }
+
+  // Snapchat's shared Spotlight URLs commonly include the creator path:
+  // /@username/spotlight/<opaque-post-id>
+  const creatorSpotlightMatch = parsed.pathname.match(
+    /^\/@([A-Za-z0-9._-]{1,50})\/spotlight\/([A-Za-z0-9_-]{5,120})\/?$/
+  );
+  if (creatorSpotlightMatch) {
+    const [, username, postId] = creatorSpotlightMatch;
+    return {
+      canonicalUrl: `https://www.snapchat.com/@${username}/spotlight/${postId}`,
+      snapId: postId,
       kind: "snap-spotlight",
     };
   }

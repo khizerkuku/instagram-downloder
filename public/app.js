@@ -408,9 +408,19 @@ async function checkWorkerHealth() {
     const json = await res.json();
     if (json?.ok) {
       apiStatusDot.classList.add("online");
-      apiStatusText.textContent = json.upstreamApiConfigured
-        ? "All Resources API Ready"
-        : "Cloudflare Worker Ready";
+      const apiLabels = {
+        instagram: "Instagram",
+        tiktok: "TikTok",
+        facebook: "Facebook",
+        snapchat: "Snapchat",
+      };
+      const configuredApis = Object.entries(json.platformApiConfigured ?? {})
+        .filter(([, configured]) => configured)
+        .map(([platform]) => apiLabels[platform])
+        .filter(Boolean);
+      apiStatusText.textContent = configuredApis.length
+        ? `Worker Online • API: ${configuredApis.join(", ")}`
+        : "Worker Online • Public fallback";
     }
   } catch {
     apiStatusText.textContent = "Static Mode (API Offline)";
