@@ -248,7 +248,14 @@ export async function resolveViaUpstreamApi(
 
   if (Array.isArray(payload.items)) {
     payload.items.forEach((entry, idx) => {
-      if (entry && typeof entry === "object") {
+      if (typeof entry === "string") {
+        pushCandidate(
+          entry,
+          inferMediaType(entry, payload.type),
+          payload.thumbnail ?? payload.thumbnail_url,
+          idx
+        );
+      } else if (entry && typeof entry === "object") {
         const record = entry as Record<string, unknown>;
         const mediaUrl = record.download_url ?? record.url ?? record.media_url;
         pushCandidate(
