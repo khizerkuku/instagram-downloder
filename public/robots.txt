@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://instagram-downloder.khizerkuku.workers.dev/sitemap.xml
