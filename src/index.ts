@@ -163,19 +163,25 @@ async function handleResolve(request: Request, env: Env): Promise<Response> {
       );
     }
     console.log(JSON.stringify({ message: "resolve tiktok", videoId: parsed.videoId, viewerMode }));
-    const key = env.TIKTOK_RAPIDAPI_KEY ?? env.RAPIDAPI_KEY;
+    const dedicatedKey = env.TIKTOK_RAPIDAPI_KEY;
+    const key = dedicatedKey ?? env.RAPIDAPI_KEY;
+    const apiHost =
+      env.TIKTOK_RAPIDAPI_HOST ??
+      (dedicatedKey
+        ? DEFAULT_TT_RAPIDAPI_HOST
+        : env.RAPIDAPI_HOST ?? DEFAULT_IG_RAPIDAPI_HOST);
+    const apiEndpoint =
+      env.TIKTOK_RAPIDAPI_ENDPOINT ??
+      (dedicatedKey
+        ? DEFAULT_TT_RAPIDAPI_ENDPOINT
+        : env.RAPIDAPI_ENDPOINT ?? DEFAULT_IG_RAPIDAPI_ENDPOINT);
     return resolveWithFallback(
       "TikTok",
       viewerMode,
       async () => {
         const freeResult = await resolveTikTokViaTikWM(parsed);
         if (freeResult || !key) return freeResult;
-        return resolveTikTokViaUpstreamApi(
-          parsed,
-          key,
-          env.TIKTOK_RAPIDAPI_HOST ?? DEFAULT_TT_RAPIDAPI_HOST,
-          env.TIKTOK_RAPIDAPI_ENDPOINT ?? DEFAULT_TT_RAPIDAPI_ENDPOINT
-        );
+        return resolveTikTokViaUpstreamApi(parsed, key, apiHost, apiEndpoint);
       },
       () => resolveTikTokPublicMetadata(parsed)
     );
@@ -230,18 +236,23 @@ async function handleResolve(request: Request, env: Env): Promise<Response> {
     console.log(
       JSON.stringify({ message: "resolve facebook", videoId: parsed.videoId, kind: parsed.kind, viewerMode })
     );
-    const key = env.FACEBOOK_RAPIDAPI_KEY ?? env.RAPIDAPI_KEY;
+    const dedicatedKey = env.FACEBOOK_RAPIDAPI_KEY;
+    const key = dedicatedKey ?? env.RAPIDAPI_KEY;
+    const apiHost =
+      env.FACEBOOK_RAPIDAPI_HOST ??
+      (dedicatedKey
+        ? DEFAULT_FB_RAPIDAPI_HOST
+        : env.RAPIDAPI_HOST ?? DEFAULT_IG_RAPIDAPI_HOST);
+    const apiEndpoint =
+      env.FACEBOOK_RAPIDAPI_ENDPOINT ??
+      (dedicatedKey
+        ? DEFAULT_FB_RAPIDAPI_ENDPOINT
+        : env.RAPIDAPI_ENDPOINT ?? DEFAULT_IG_RAPIDAPI_ENDPOINT);
     return resolveWithFallback(
       "Facebook",
       viewerMode,
       key
-        ? () =>
-            resolveFacebookViaUpstreamApi(
-              parsed,
-              key,
-              env.FACEBOOK_RAPIDAPI_HOST ?? DEFAULT_FB_RAPIDAPI_HOST,
-              env.FACEBOOK_RAPIDAPI_ENDPOINT ?? DEFAULT_FB_RAPIDAPI_ENDPOINT
-            )
+        ? () => resolveFacebookViaUpstreamApi(parsed, key, apiHost, apiEndpoint)
         : null,
       () => resolveFacebookPublicMetadata(parsed)
     );
@@ -448,8 +459,8 @@ export default {
         ),
         platformApiConfigured: {
           instagram: Boolean(env.RAPIDAPI_KEY),
-          tiktok: Boolean(env.TIKTOK_RAPIDAPI_KEY),
-          facebook: Boolean(env.FACEBOOK_RAPIDAPI_KEY),
+          tiktok: Boolean(env.TIKTOK_RAPIDAPI_KEY || env.RAPIDAPI_KEY),
+          facebook: Boolean(env.FACEBOOK_RAPIDAPI_KEY || env.RAPIDAPI_KEY),
           snapchat: Boolean(env.SNAPCHAT_RAPIDAPI_KEY),
         },
       });
