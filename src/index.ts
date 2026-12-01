@@ -32,7 +32,7 @@ import type { ResolveResult } from "./types";
 const DEFAULT_IG_RAPIDAPI_HOST =
   "instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com";
 const DEFAULT_IG_RAPIDAPI_ENDPOINT =
-  "https://instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com/get-info-rapidapi";
+  "https://instagram-downloader-download-instagram-videos-stories1.p.rapidapi.com/fetch";
 
 const DEFAULT_TT_RAPIDAPI_HOST = "tiktok-scraper7.p.rapidapi.com";
 const DEFAULT_TT_RAPIDAPI_ENDPOINT = "https://tiktok-scraper7.p.rapidapi.com/";
