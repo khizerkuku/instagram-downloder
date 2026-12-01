@@ -151,6 +151,104 @@ async function expandShortTikTokUrl(target: ParsedTikTokUrl): Promise<ParsedTikT
 /**
  * Uses an optional configured RapidAPI TikTok no-watermark provider when a key is present.
  */
+/**
+ * Free server-side TikWM fallback. It can resolve public TikTok links when
+ * TikTok blocks metadata requests from a Cloudflare Worker edge IP.
+ */
+export async function resolveTikTokViaTikWM(
+  target: ParsedTikTokUrl
+): Promise<ResolveResult | null> {
+  const expanded = await expandShortTikTokUrl(target);
+  const apiUrl = new URL("https://www.tikwm.com/api/");
+  apiUrl.searchParams.set("url", expanded.canonicalUrl);
+  apiUrl.searchParams.set("hd", "1");
+
+  const response = await fetch(apiUrl.toString(), {
+    method: "GET",
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      Accept: "application/json",
+    },
+    signal: AbortSignal.timeout(12000),
+  });
+
+  if (!response.ok) return null;
+
+  const payload = (await response.json()) as Record<string, unknown>;
+  if (payload.code !== 0 || !payload.data || typeof payload.data !== "object") {
+    return null;
+  }
+
+  const data = payload.data as Record<string, unknown>;
+  const cover =
+    typeof data.cover === "string"
+      ? data.cover
+      : typeof data.origin_cover === "string"
+        ? data.origin_cover
+        : undefined;
+  const items: MediaItem[] = [];
+  const seen = new Set<string>();
+  const addVideo = (raw: unknown, label: string, idSuffix: string) => {
+    if (
+      typeof raw === "string" &&
+      !seen.has(raw) &&
+      isAllowedTikTokCdnUrl(raw)
+    ) {
+      seen.add(raw);
+      items.push({
+        id: `${expanded.videoId}-${idSuffix}`,
+        type: "video",
+        url: raw,
+        thumbnail: cover,
+        label,
+        watermarkFree: true,
+      });
+    }
+  };
+
+  addVideo(data.hdplay, "HD Video (No Watermark)", "hd");
+  addVideo(data.play, "MP4 Video (No Watermark)", "sd");
+
+  if (
+    typeof data.music === "string" &&
+    isAllowedTikTokCdnUrl(data.music) &&
+    !seen.has(data.music)
+  ) {
+    items.push({
+      id: `${expanded.videoId}-audio`,
+      type: "audio",
+      url: data.music,
+      thumbnail: cover,
+      label: "Original Audio (MP3)",
+      watermarkFree: true,
+    });
+  }
+
+  if (items.length === 0) return null;
+
+  const authorObj =
+    data.author && typeof data.author === "object"
+      ? (data.author as Record<string, unknown>)
+      : null;
+  const title = typeof data.title === "string" ? data.title.trim() : "";
+
+  return {
+    platform: "tiktok",
+    shortcode: expanded.videoId,
+    canonicalUrl: expanded.canonicalUrl,
+    kind: "tiktok",
+    title: title || `TikTok Video (${expanded.videoId})`,
+    author:
+      authorObj && typeof authorObj.unique_id === "string"
+        ? `@${authorObj.unique_id}`
+        : undefined,
+    caption: title || undefined,
+    source: "upstream-api",
+    items,
+  };
+}
+
 export async function resolveTikTokViaUpstreamApi(
   target: ParsedTikTokUrl,
   apiKey: string,
