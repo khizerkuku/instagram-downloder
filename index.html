@@ -69,6 +69,7 @@
       <nav class="header-nav" aria-label="Primary Navigation">
         <a href="#supported-resources">Resources</a>
         <a href="#how-it-works">How it works</a>
+        <a href="#platform-guides">Platform guides</a>
         <a href="#faq">FAQ</a>
         <button
           type="button"
@@ -270,20 +271,62 @@
       </div>
     </section>
 
+    <section id="platform-guides" class="container info-section">
+      <h2>How to download a public video link</h2>
+      <p>Use a link that anyone can open without signing in. Paste it into the box above, let the page detect the platform, then review the preview before saving. Available media and resolution depend on what the original platform makes publicly accessible at that time.</p>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <h3>Instagram Reels and posts</h3>
+          <p>In Instagram, open a public Reel, post, or carousel and copy its link from the Share menu. Paste the link here and choose Reels &amp; IG if it is not detected automatically. Review each available item in a carousel before saving it.</p>
+        </article>
+        <article class="step-card">
+          <h3>Public TikTok videos</h3>
+          <p>Copy the video link from TikTok's Share menu and paste it into the downloader. The result can include a video or audio option when the public source provides one. If the video was removed or made private, its link may no longer work.</p>
+        </article>
+        <article class="step-card">
+          <h3>Facebook videos and Reels</h3>
+          <p>Use the link copied from a public Facebook video, Reel, or fb.watch page. Links that require membership in a private group, account access, or other restricted permissions cannot be fetched here.</p>
+        </article>
+        <article class="step-card">
+          <h3>Snapchat Spotlight</h3>
+          <p>Copy a public Spotlight or share link and paste it into the page. Only media that remains publicly reachable can be previewed. Private stories and content behind sign-in are outside the supported public-link workflow.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="container info-section" aria-labelledby="link-help-heading">
+      <h2 id="link-help-heading">If a public link does not work</h2>
+      <p>First open the copied link in your browser to check that it still loads publicly. Copy the link again from the platform's Share menu, make sure no punctuation was added around it, and retry. A link can stop working when its owner deletes the post, changes its audience, or when the platform temporarily limits access. Try again later if the source is temporarily unavailable.</p>
+      <p>This page does not sign in to social accounts or unlock private posts. It only attempts to retrieve media the source makes publicly accessible. Use downloads only for content you created or have permission to save, and follow the rules that apply to the original content.</p>
+    </section>
+
     <section id="faq" class="container info-section">
       <h2>Frequently Asked Questions</h2>
       <div class="faq-list">
         <details open>
-          <summary>Which platforms and formats are supported?</summary>
-          <p>Instagram (Reels, Posts, Carousels, IGTV), TikTok (Without Watermark + MP3), Facebook (Videos, Reels, <code>fb.watch</code>), Snapchat (Spotlight &amp; public Stories), and an inline Public Media Viewer mode.</p>
+          <summary>Which public links can I use?</summary>
+          <p>The page supports publicly reachable Instagram Reels, posts and carousels, TikTok videos, Facebook videos and Reels (including <code>fb.watch</code> links), and Snapchat Spotlight links. What can be previewed or saved depends on the media the source makes available.</p>
         </details>
         <details>
-          <summary>How does the Viewers option work?</summary>
-          <p>Selecting <strong>Viewers</strong> resolves the public link so you can watch the video, inspect thumbnails, creator handle, and caption right inside the page without immediately triggering a file download.</p>
+          <summary>Why might a link fail?</summary>
+          <p>The post may have been deleted, changed to private, restricted by its owner, or temporarily unavailable from the platform. Check that the link opens publicly in your browser, copy it again from the Share menu, and try again later if the source is temporarily limiting access.</p>
         </details>
         <details>
-          <summary>Are private accounts supported?</summary>
-          <p>No. Only publicly accessible links are supported, and optional Worker API secrets (<code>RAPIDAPI_KEY</code>, <code>TIKTOK_RAPIDAPI_KEY</code>, <code>FACEBOOK_RAPIDAPI_KEY</code>, <code>SNAPCHAT_RAPIDAPI_KEY</code>) can be configured for reliable production traffic.</p>
+          <summary>Can this page open private accounts or private groups?</summary>
+          <p>No. It does not sign in to social accounts or bypass access controls. Only links that are publicly accessible without an account are supported.</p>
+        </details>
+        <details>
+          <summary>Do I need to enter my social media password?</summary>
+          <p>No. Do not enter your social account password here. Copy a public link from the platform and paste only that link into the downloader.</p>
+        </details>
+        <details>
+          <summary>May I download any public video?</summary>
+          <p>Only save or reuse content that you created or have permission to use. Public visibility does not automatically grant permission to republish someone else's work.</p>
+        </details>
+        <details>
+          <summary>Will every link be available in HD or every format?</summary>
+          <p>No. The available preview, resolution, and media formats depend on the original platform and the specific public post. A result is not guaranteed for every link.</p>
         </details>
       </div>
     </section>
